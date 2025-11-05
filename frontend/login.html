@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>深圳项目资料上传下载平台 - 登录</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); min-height: 100vh; padding: 20px; position: relative; overflow: hidden; }
+    .page-title { text-align: center; color: #333; font-family: Arial, sans-serif; font-size: 24px; margin: 30px 0 50px; position: relative; z-index: 1; }
+    .container { display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 150px); }
+    body::before, body::after { content: ''; position: absolute; border-radius: 50%; opacity: 0.3; z-index: 0; }
+    body::before { width: 600px; height: 600px; background: #0072c6; top: -300px; left: -300px; }
+    body::after { width: 400px; height: 400px; background: #f7941d; bottom: -200px; right: -200px; }
+    .mototec-logo { font-family: Arial, sans-serif; font-weight: bold; font-size: 24px; display: inline-flex; align-items: center; margin-bottom: 20px; position: relative; z-index: 1; }
+    .letter { color: #000; margin: 0; padding: 0; }
+    .ring-container { position: relative; width: 24px; height: 24px; margin: 0 2px; animation: spin 2s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .ring { position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid; box-sizing: border-box; }
+    .blue { border-color: #0072c6; clip: rect(0, 24px, 12px, 0); }
+    .orange { border-color: #f7941d; clip: rect(12px, 24px, 24px, 0); transform: rotate(90deg); transform-origin: center; }
+    .gray { border-color: #666; clip: rect(0, 24px, 12px, 0); transform: rotate(180deg); transform-origin: center; }
+    .black { border-color: #000; clip: rect(12px, 24px, 24px, 0); transform: rotate(270deg); transform-origin: center; }
+    sup { font-size: 10px; vertical-align: super; margin-left: 2px; }
+    .login-container { padding: 30px; border: 1px solid rgba(255, 255, 255, 0.3); width: 300px; text-align: center; background: rgba(255, 255, 255, 0.85); border-radius: 10px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1); backdrop-filter: blur(5px); position: relative; z-index: 1; }
+    form { margin-top: 20px; }
+    form div { margin-bottom: 15px; text-align: left; }
+    label { display: block; margin-bottom: 5px; font-size: 14px; color: #333; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+    button { font-family: inherit; font-size: 20px; background: #212121; color: white; fill: rgb(155, 153, 153); padding: 0.7em 1em; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; border-radius: 15px; font-weight: 1000; width: 100%; margin-top: 10px; }
+    button span { display: block; transition: all 0.3s ease-in-out; }
+    button:hover { background: #000; }
+    button:active { transform: scale(0.95); }
+    .error-message { color: #d32f2f; font-size: 12px; margin-top: 10px; display: none; }
+  </style>
+</head>
+<body>
+  <h1 class="page-title">深圳项目资料上传下载平台</h1>
+  <div class="container">
+    <div class="login-container">
+      <div class="mototec-logo">
+        <span class="letter">M</span><span class="letter">O</span><span class="letter">T</span>
+        <div class="ring-container"><div class="ring blue"></div><div class="ring orange"></div><div class="ring gray"></div><div class="ring black"></div></div>
+        <span class="letter">T</span><span class="letter">E</span><span class="letter">C</span><sup>TM</sup>
+      </div>
+      <h2>登录</h2>
+      <form id="loginForm">
+        <div><label>用户名:</label><input type="text" name="username" id="username" required></div>
+        <div><label>密码:</label><input type="password" name="password" id="password" required></div>
+        <button type="submit"><span>登录</span></button>
+        <div class="error-message" id="errorMessage"></div>
+      </form>
+    </div>
+  </div>
+  
+  <footer style="position: fixed; bottom: 0; left: 0; right: 0; background-color: rgba(255, 255, 255, 0.85); padding: 15px 0; border-top: 1px solid rgba(0, 0, 0, 0.1); text-align: center; z-index: 1;">
+    <p style="color: #666; font-size: 13px; margin: 5px 0;">
+      &copy; <script>document.write(new Date().getFullYear())</script> 深圳MOTOTEC - 保留所有权利
+    </p>
+    <p style="color: #666; font-size: 12px; margin: 5px 0;">
+      <a href="#" onclick="alert('隐私政策'); return false;" style="color: #666; text-decoration: none; cursor: pointer;">隐私政策</a> | 
+      <a href="#" onclick="alert('使用条款'); return false;" style="color: #666; text-decoration: none; cursor: pointer;">使用条款</a> | 
+      <a href="#" onclick="alert('联系我们\n邮箱: tom.shen@motomotionfurniture.com\n电话: 18144996280'); return false;" style="color: #666; text-decoration: none; cursor: pointer;">联系我们</a>
+    </p>
+  </footer>
+  
+  <script>
+    const API_BASE_URL = 'http://localhost:3000';
+    
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const errorMessage = document.getElementById('errorMessage');
+      
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ username, password })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.success) {
+          // 登录成功，保存用户信息到sessionStorage
+          sessionStorage.setItem('currentUser', JSON.stringify(data.user));
+          // 跳转到首页
+          window.location.href = 'index.html';
+        } else {
+          // 显示错误信息
+          errorMessage.textContent = data.error || '登录失败';
+          errorMessage.style.display = 'block';
+        }
+      } catch (error) {
+        console.error('登录请求失败:', error);
+        errorMessage.textContent = '网络错误，请检查后端服务器是否已启动';
+        errorMessage.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人员权限管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { primary: '#165DFF', secondary: '#36D399', danger: '#F87272', warning: '#FBBD23', info: '#3ABFF8', dark: '#1E293B', 'dark-light': '#334155', light: '#F8FAFC' },
+          fontFamily: { inter: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .sidebar-item { @apply flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer; }
+      .sidebar-item.active { @apply bg-primary/10 text-primary font-medium; }
+      .sidebar-item:hover:not(.active ) { @apply bg-gray-100; }
+      .card-shadow { @apply shadow-lg hover:shadow-xl transition-shadow duration-300; }
+      .btn { @apply px-4 py-2 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 font-medium; }
+      .btn-primary { @apply btn bg-primary text-white hover:bg-primary/90; }
+      .btn-secondary { @apply btn bg-white text-dark border border-gray-200 hover:bg-gray-50; }
+      .btn-danger { @apply btn bg-danger text-white hover:bg-danger/90; }
+      .badge { @apply px-2.5 py-1 rounded-full text-xs font-semibold; }
+      .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      .toast { @apply fixed top-5 right-5 bg-dark text-white px-5 py-3 rounded-lg shadow-xl transition-all duration-300 translate-x-[120%]; }
+      .toast.show { @apply translate-x-0; }
+    }
+  </style>
+</head>
+<body class="font-inter bg-gray-50 text-dark overflow-x-hidden">
+  <div class="flex h-screen">
+    <aside id="sidebar" class="w-64 bg-white shadow-md h-full fixed left-0 top-0 z-30 transition-all duration-300 transform lg:translate-x-0 -translate-x-full">
+        <div class="p-5 border-b border-gray-100 flex items-center justify-center">
+            <div style="font-family: Arial, sans-serif; font-weight: bold; font-size: 24px; display: inline-flex; align-items: center; color: #000;">
+                <span style="margin: 0; padding: 0;">M</span><span style="margin: 0; padding: 0;">O</span><span style="margin: 0; padding: 0;">T</span>
+                <div style="position: relative; width: 24px; height: 24px; margin: 0 2px; animation: spin 2s linear infinite;">
+                    <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #0072c6; box-sizing: border-box; clip: rect(0px, 24px, 12px, 0px);"></div>
+                    <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #f7941d; box-sizing: border-box; clip: rect(12px, 24px, 24px, 0px); transform: rotate(90deg); transform-origin: center;"></div>
+                    <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #666; box-sizing: border-box; clip: rect(0px, 24px, 12px, 0px); transform: rotate(180deg); transform-origin: center;"></div>
+                    <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #000; box-sizing: border-box; clip: rect(12px, 24px, 24px, 0px); transform: rotate(270deg); transform-origin: center;"></div>
+                </div>
+                <span style="margin: 0; padding: 0;">T</span><span style="margin: 0; padding: 0;">E</span><span style="margin: 0; padding: 0;">C</span>
+                <sup style="font-size: 10px; vertical-align: super; margin-left: 2px;">TM</sup>
+            </div>
+        </div>
+        <!-- **核心改动**：添加返回首页的导航 -->
+        <nav class="p-4">
+            <a href="index.html" class="sidebar-item"><i class="fa fa-home w-5 text-center"></i><span>返回首页</span></a>
+            <a href="#" class="sidebar-item active"><i class="fa fa-users w-5 text-center"></i><span>人员管理</span></a>
+        </nav>
+        <div class="absolute bottom-0 w-full p-4 border-t border-gray-100"><p class="text-xs text-gray-400 text-center">© 2025 权限管理系统</p></div>
+    </aside>
+    <main class="flex-1 lg:ml-64 transition-all duration-300">
+      <header class="bg-white shadow-sm sticky top-0 z-20">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+          <button id="sidebar-toggle" class="lg:hidden text-gray-500 hover:text-primary"><i class="fa fa-bars text-xl"></i></button>
+          <div class="relative hidden sm:block">
+            <input type="text" id="search-input" placeholder="按用户名搜索..." class="pl-10 pr-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary w-64 transition-all">
+            <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          </div>
+          <div class="flex items-center gap-4"><button class="btn-primary" id="add-user-btn"><i class="fa fa-plus"></i><span>新建用户</span></button></div>
+        </div>
+      </header>
+      <div class="container mx-auto p-4 md:p-6">
+        <div class="mb-6"><h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">用户权限管理</h2><p class="text-gray-500 mt-1">管理系统用户、角色及相关权限配置</p></div>
+        <div class="bg-white rounded-xl p-5 card-shadow animate-fade-in">
+          <div class="flex flex-col md:flex-row md:items-center justify-between mb-5 gap-4"><h3 class="font-bold text-lg">用户列表</h3><div class="flex flex-wrap gap-3"><div class="relative"><select id="filter-role" class="pl-3 pr-8 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary appearance-none bg-white"><option value="all">所有角色</option><option value="superadmin">超级管理员</option><option value="admin">管理员</option><option value="user">用户</option></select><i class="fa fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i></div><div class="relative"><select id="filter-permission" class="pl-3 pr-8 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary appearance-none bg-white"><option value="all">所有权限</option><option value="both">可上传下载</option><option value="upload">仅上传</option><option value="download">仅下载</option></select><i class="fa fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i></div></div></div>
+          <div class="overflow-x-auto"><table class="min-w-full"><thead><tr class="border-b border-gray-100"><th class="py-3 px-4 text-left text-sm font-medium text-gray-500">用户信息</th><th class="py-3 px-4 text-left text-sm font-medium text-gray-500">角色</th><th class="py-3 px-4 text-left text-sm font-medium text-gray-500">文件权限</th><th class="py-3 px-4 text-left text-sm font-medium text-gray-500">创建时间</th><th class="py-3 px-4 text-left text-sm font-medium text-gray-500">操作</th></tr></thead><tbody id="user-table-body"></tbody></table></div>
+          <div class="flex items-center justify-between mt-6"><p id="pagination-info" class="text-sm text-gray-500"></p></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div id="user-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4"><div class="bg-white rounded-xl w-full max-w-md p-6 animate-fade-in"><div class="flex items-center justify-between mb-5"><h3 class="text-xl font-bold" id="modal-title"></h3><button id="close-modal" class="text-gray-400 hover:text-gray-600 transition-colors"><i class="fa fa-times text-xl"></i></button></div><form id="user-form"><input type="hidden" id="user-id"><div class="space-y-4"><div><label for="username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label><input type="text" id="username" placeholder="请输入用户名" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" required></div><div id="password-section"><div class="relative"><label for="password" class="block text-sm font-medium text-gray-700 mb-1">设置密码</label><input type="password" id="password" placeholder="请输入密码" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" required><button type="button" class="absolute right-3 top-9 text-gray-400 hover:text-primary toggle-password"><i class="fa fa-eye"></i></button></div></div><div id="confirm-password-section"><div class="relative"><label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-1">确认密码</label><input type="password" id="confirm-password" placeholder="请再次输入密码" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" required><button type="button" class="absolute right-3 top-9 text-gray-400 hover:text-primary toggle-password"><i class="fa fa-eye"></i></button></div></div><div><label for="role" class="block text-sm font-medium text-gray-700 mb-1">角色</label><select id="role" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary appearance-none bg-white"><option value="user">用户</option><option value="admin">管理员</option><option value="superadmin">超级管理员</option></select></div><div class="space-y-3"><div id="base-permissions-container" style="display: none;"><label class="block text-sm font-medium text-gray-700 mb-2">基础权限</label><div class="space-y-2"><div class="flex items-center"><input type="checkbox" id="perm-change-pwd" class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded" checked disabled><label for="perm-change-pwd" class="ml-2 text-sm text-gray-700">修改密码</label></div><div class="flex items-center"><input type="checkbox" id="perm-create-user" class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded"><label for="perm-create-user" class="ml-2 text-sm text-gray-700">新建用户</label></div><div class="flex items-center"><input type="checkbox" id="perm-delete-user" class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded"><label for="perm-delete-user" class="ml-2 text-sm text-gray-700">删除用户</label></div></div></div><div id="file-permissions-container" class="pt-3 border-t border-gray-100"><label class="block text-sm font-medium text-gray-700 mb-2">文件权限</label><div class="space-y-2"><div class="flex items-center"><input type="radio" name="file-perm" id="perm-upload-download" value="both" class="w-4 h-4 text-primary focus:ring-primary border-gray-300"><label for="perm-upload-download" class="ml-2 text-sm text-gray-700">可上传下载</label></div><div class="flex items-center"><input type="radio" name="file-perm" id="perm-upload-only" value="upload" class="w-4 h-4 text-primary focus:ring-primary border-gray-300"><label for="perm-upload-only" class="ml-2 text-sm text-gray-700">仅上传</label></div><div class="flex items-center"><input type="radio" name="file-perm" id="perm-download-only" value="download" class="w-4 h-4 text-primary focus:ring-primary border-gray-300"><label for="perm-download-only" class="ml-2 text-sm text-gray-700">仅下载</label></div></div></div></div></div><div class="flex gap-3 mt-6"><button type="button" id="cancel-btn" class="flex-1 btn-secondary">取消</button><button type="submit" class="flex-1 btn-primary">保存</button></div></form></div></div>
+  <div id="delete-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4"><div class="bg-white rounded-xl w-full max-w-sm p-6 animate-fade-in"><div class="text-center mb-5"><div class="w-16 h-16 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-4"><i class="fa fa-exclamation-triangle text-danger text-2xl"></i></div><h3 class="text-xl font-bold">确认删除</h3><p class="text-gray-500 mt-2">您确定要删除此用户吗？此操作不可撤销。</p></div><div class="flex gap-3 mt-6"><button id="cancel-delete" class="flex-1 btn-secondary">取消</button><button id="confirm-delete" class="flex-1 btn-danger">删除</button></div></div></div>
+  <div id="toast-container" class="toast"></div>
+  <script>
+    const API_BASE_URL = 'http://localhost:3000';
+    
+    document.addEventListener('DOMContentLoaded', async function() {
+      const CURRENT_LOGGED_IN_USER_ID = 1; 
+      // 从后端获取用户数据
+      let usersData = [];
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/users`);
+        if (response.ok) {
+          usersData = await response.json();
+        }
+      } catch (error) {
+        console.error('获取用户数据失败:', error);
+      }
+      const userTableBody = document.getElementById('user-table-body'), paginationInfo = document.getElementById('pagination-info'), userModal = document.getElementById('user-modal'), deleteModal = document.getElementById('delete-modal'), addUserBtn = document.getElementById('add-user-btn'), closeModalBtn = document.getElementById('close-modal'), cancelBtn = document.getElementById('cancel-btn'), userForm = document.getElementById('user-form'), modalTitle = document.getElementById('modal-title'), userIdInput = document.getElementById('user-id'), usernameInput = document.getElementById('username'), passwordSection = document.getElementById('password-section'), confirmPasswordSection = document.getElementById('confirm-password-section'), passwordInput = document.getElementById('password'), confirmPasswordInput = document.getElementById('confirm-password'), roleSelect = document.getElementById('role'), basePermsContainer = document.getElementById('base-permissions-container'), filePermsContainer = document.getElementById('file-permissions-container'), confirmDeleteBtn = document.getElementById('confirm-delete'), cancelDeleteBtn = document.getElementById('cancel-delete'), searchInput = document.getElementById('search-input'), filterRole = document.getElementById('filter-role'), filterPermission = document.getElementById('filter-permission');
+      let userIdToDelete = null;
+      function renderUserTable() {
+        const currentUser = usersData.find(u => u.id === CURRENT_LOGGED_IN_USER_ID);
+        if (!currentUser) return;
+        const searchTerm = searchInput.value.toLowerCase(), roleFilter = filterRole.value, permissionFilter = filterPermission.value;
+        const filteredUsers = usersData.filter(user => (user.username.toLowerCase().includes(searchTerm)) && (roleFilter === 'all' || user.role === roleFilter) && (permissionFilter === 'all' || user.filePermission === permissionFilter || (user.role !== 'user' && permissionFilter !== 'all')));
+        userTableBody.innerHTML = '';
+        if (filteredUsers.length === 0) { userTableBody.innerHTML = `<tr><td colspan="5" class="text-center py-10 text-gray-500">没有找到匹配的用户</td></tr>`; paginationInfo.textContent = '共 0 条记录'; return; }
+        filteredUsers.forEach(user => {
+          const roleMap = { superadmin: { text: '超级管理员', class: 'bg-primary/10 text-primary' }, admin: { text: '管理员', class: 'bg-warning/10 text-warning' }, user: { text: '用户', class: 'bg-info/10 text-info' } };
+          const permissionMap = { all: '全部权限', both: '可上传下载', upload: '仅上传', download: '仅下载' };
+          let deleteDisabled = 'disabled';
+          if ((currentUser.role === 'superadmin' && user.role !== 'superadmin' && user.id !== currentUser.id) || (currentUser.role === 'admin' && user.role === 'user' && user.id !== currentUser.id)) deleteDisabled = '';
+          const tr = document.createElement('tr');
+          tr.className = 'border-b border-gray-50 hover:bg-gray-50 transition-colors';
+          tr.innerHTML = `<td class="py-3 px-4"><div class="flex items-center gap-3"><img src="https://picsum.photos/seed/${user.id}/40/40" alt="用户头像" class="w-8 h-8 rounded-full object-cover"><div><p class="font-medium text-sm">${user.username}</p><p class="text-xs text-gray-500">${user.email}</p></div></div></td><td class="py-3 px-4"><span class="badge ${roleMap[user.role].class}">${roleMap[user.role].text}</span></td><td class="py-3 px-4 text-sm text-gray-600">${permissionMap[user.filePermission]}</td><td class="py-3 px-4 text-sm text-gray-500">${user.createdAt}</td><td class="py-3 px-4"><div class="flex items-center gap-3"><button class="text-primary hover:text-primary/80 transition-colors action-edit" data-id="${user.id}"><i class="fa fa-edit"></i></button><button class="text-danger hover:text-danger/80 transition-colors action-delete" data-id="${user.id}" ${deleteDisabled}><i class="fa fa-trash"></i></button></div></td>`;
+          userTableBody.appendChild(tr );
+        });
+        paginationInfo.textContent = `共 ${filteredUsers.length} 条记录`;
+      }
+      const showModal = modal => { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; }, hideModals = () => { userModal.style.display = 'none'; deleteModal.style.display = 'none'; document.body.style.overflow = ''; };
+      function showToast(message, isSuccess = true) { const toast = document.getElementById('toast-container'); toast.textContent = message; toast.className = `toast show ${isSuccess ? 'bg-secondary' : 'bg-danger'}`; setTimeout(() => toast.classList.remove('show'), 3000); }
+      function updatePermForms(role) { filePermsContainer.style.display = role === 'user' ? 'block' : 'none'; basePermsContainer.style.display = role === 'user' ? 'none' : 'block'; }
+      addUserBtn.addEventListener('click', () => { modalTitle.textContent = '新建用户'; userForm.reset(); userIdInput.value = ''; roleSelect.value = 'user'; updatePermForms('user'); document.getElementById('perm-upload-download').checked = true; passwordSection.style.display = 'block'; confirmPasswordSection.style.display = 'block'; passwordInput.required = true; confirmPasswordInput.required = true; showModal(userModal); });
+      roleSelect.addEventListener('change', e => updatePermForms(e.target.value));
+      userForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = userIdInput.value, username = usernameInput.value, role = roleSelect.value, filePermission = document.querySelector('input[name="file-perm"]:checked')?.value || 'all';
+        
+        try {
+          if (id) {
+            // 编辑用户
+            const userData = { username, role, filePermission: role === 'user' ? filePermission : 'all' };
+            const response = await fetch(`${API_BASE_URL}/api/users/${id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(userData)
+            });
+            if (!response.ok) throw new Error('更新失败');
+            const updatedUser = await response.json();
+            const userIndex = usersData.findIndex(u => u.id == id);
+            if (userIndex !== -1) usersData[userIndex] = updatedUser;
+            showToast('用户信息更新成功！');
+          } else {
+            // 新建用户
+            if (passwordInput.value !== confirmPasswordInput.value) { showToast('两次输入的密码不一致！', false); return; }
+            const newUser = { username, password: passwordInput.value, role, filePermission: role === 'user' ? filePermission : 'all' };
+            const response = await fetch(`${API_BASE_URL}/api/users`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(newUser)
+            });
+            if (!response.ok) throw new Error('创建失败');
+            const createdUser = await response.json();
+            usersData.unshift(createdUser);
+            showToast('新用户添加成功！');
+          }
+          hideModals(); renderUserTable();
+        } catch (error) {
+          console.error('保存用户失败:', error);
+          showToast('保存失败，请稍后重试', false);
+        }
+      });
+      userTableBody.addEventListener('click', e => {
+        const target = e.target.closest('button'); if (!target) return; const id = target.dataset.id;
+        if (target.classList.contains('action-edit')) { const user = usersData.find(u => u.id == id); if (!user) return; modalTitle.textContent = '编辑用户'; userForm.reset(); userIdInput.value = user.id; usernameInput.value = user.username; roleSelect.value = user.role; updatePermForms(user.role); if (user.role === 'user') document.querySelector(`input[name="file-perm"][value="${user.filePermission}"]`).checked = true; passwordSection.style.display = 'none'; confirmPasswordSection.style.display = 'none'; passwordInput.required = false; confirmPasswordInput.required = false; showModal(userModal); }
+        if (target.classList.contains('action-delete')) { if (target.disabled) return; userIdToDelete = id; showModal(deleteModal); }
+      });
+      confirmDeleteBtn.addEventListener('click', async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/users/${userIdToDelete}`, { method: 'DELETE' });
+          if (!response.ok) throw new Error('删除失败');
+          usersData = usersData.filter(u => u.id != userIdToDelete);
+          hideModals(); renderUserTable(); showToast('用户已删除！');
+        } catch (error) {
+          console.error('删除用户失败:', error);
+          showToast('删除失败，请稍后重试', false);
+        }
+      });
+      searchInput.addEventListener('input', renderUserTable); filterRole.addEventListener('change', renderUserTable); filterPermission.addEventListener('change', renderUserTable);
+      [closeModalBtn, cancelBtn, cancelDeleteBtn].forEach(btn => btn.addEventListener('click', hideModals));
+      userModal.addEventListener('click', e => { if (e.target === userModal) hideModals(); }); deleteModal.addEventListener('click', e => { if (e.target === deleteModal) hideModals(); });
+      renderUserTable();
+    });
+  </script>
+</body>
+</html>

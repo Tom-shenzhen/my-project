@@ -1,0 +1,255 @@
+
+
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>留言板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Logo旋转动画 -->
+  <style>
+    @keyframes spin {
+      from { transform: rotate(0deg ); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0072c6',
+            secondary: '#f7941d',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .message-shadow {
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+  <!-- 头部区域 -->
+  <header class="bg-white shadow-sm py-4 px-6">
+    <div class="container mx-auto flex justify-between items-center">
+      <!-- Logo -->
+      <div style="font-family: Arial, sans-serif; font-weight: bold; font-size: 24px; display: inline-flex; align-items: center;">
+        <span>M</span><span>O</span><span>T</span>
+        <div style="position: relative; width: 24px; height: 24px; margin: 0 2px; animation: spin 2s linear infinite;">
+          <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #0072c6; box-sizing: border-box; clip: rect(0px, 24px, 12px, 0px);"></div>
+          <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #f7941d; box-sizing: border-box; clip: rect(12px, 24px, 24px, 0px); transform: rotate(90deg); transform-origin: center;"></div>
+          <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #666; box-sizing: border-box; clip: rect(0px, 24px, 12px, 0px); transform: rotate(180deg); transform-origin: center;"></div>
+          <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid #000; box-sizing: border-box; clip: rect(12px, 24px, 24px, 0px); transform: rotate(270deg); transform-origin: center;"></div>
+        </div>
+        <span>T</span><span>E</span><span>C</span>
+        <sup style="font-size: 10px; vertical-align: super; margin-left: 2px;">TM</sup>
+      </div>
+      <!-- 返回首页按钮 -->
+      <a href="index.html" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-md transition duration-200">返回首页</a>
+    </div>
+  </header>
+
+  <!-- 主要内容区 -->
+  <main class="container mx-auto px-4 py-8 max-w-4xl flex-grow">
+    <h1 class="text-3xl font-bold mb-8 text-center text-gray-800">留言板</h1>
+    
+    <!-- 留言表单 -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-10">
+      <h2 class="text-xl font-semibold mb-4 text-gray-700">添加新留言</h2>
+      <form id="messageForm" class="space-y-4">
+        <div>
+          <label for="name" class="block text-sm font-medium text-gray-700 mb-1">留言人</label>
+          <input type="text" id="name" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:border-primary transition duration-200">
+        </div>
+        
+        <div>
+          <label for="content" class="block text-sm font-medium text-gray-700 mb-1">留言内容</label>
+          <textarea id="content" rows="4" required class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:border-primary transition duration-200"></textarea>
+        </div>
+        
+        <!-- **【关键修复】** 补全提交按钮 -->
+        <button type="submit" class="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-md transition duration-200 flex items-center">
+          <i class="fa fa-paper-plane mr-2"></i> 提交留言
+        </button>
+      </form>
+    </div>
+    
+    <!-- 留言列表 -->
+    <div>
+      <h2 class="text-xl font-semibold mb-4 text-gray-700 flex items-center">
+        <i class="fa fa-comments-o mr-2 text-secondary"></i> 留言列表
+      </h2>
+      <div id="messagesContainer" class="space-y-4">
+        <div class="text-center text-gray-500 py-10" id="emptyMessage">
+          暂无留言，快来添加第一条留言吧！
+        </div>
+        <!-- 留言将通过JavaScript动态添加到这里 -->
+      </div>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-gray-800 text-white py-6 mt-12">
+    <div class="container mx-auto px-4 text-center text-sm">
+      <p>© 2025 MOTOTEC 留言板</p>
+    </div>
+  </footer>
+
+  <!-- JavaScript功能 -->
+ <!-- 找到你原来的 <script>...</script> 标签，然后用下面的代码块完全替换它 -->
+<script>
+    // 定义后端服务器的地址
+    const API_BASE_URL = 'http://localhost:3000';
+
+    // DOM元素获取 (这部分不变 )
+    const messageForm = document.getElementById('messageForm');
+    const nameInput = document.getElementById('name');
+    const contentInput = document.getElementById('content');
+    const messagesContainer = document.getElementById('messagesContainer');
+    const emptyMessage = document.getElementById('emptyMessage');
+    
+    // 【核心修改】: 不再从localStorage读取，而是从后端API获取
+    async function fetchAndDisplayMessages() {
+        try {
+            // 使用 fetch API 向后端发送GET请求
+            const response = await fetch(`${API_BASE_URL}/api/messages`);
+            if (!response.ok) {
+                throw new Error('网络请求失败!');
+            }
+            const messages = await response.json(); // 解析返回的JSON数据
+            displayMessages(messages); // 调用显示函数
+        } catch (error) {
+            console.error('获取留言失败:', error);
+            messagesContainer.innerHTML = '<div class="text-center text-red-500 py-10">加载留言失败，请检查后端服务器是否已启动。</div>';
+        }
+    }
+
+    // 【核心修改】: 表单提交时，将数据发送到后端API
+    messageForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        const content = contentInput.value.trim();
+        
+        if (name && content) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/messages`, {
+                    method: 'POST', // 使用POST方法
+                    headers: {
+                        'Content-Type': 'application/json', // 告诉服务器我们发送的是JSON
+                    },
+                    body: JSON.stringify({ name, content }) // 将JS对象转为JSON字符串
+                });
+
+                if (!response.ok) {
+                    throw new Error('提交失败!');
+                }
+
+                // 提交成功后，重新获取并显示所有留言
+                fetchAndDisplayMessages();
+                messageForm.reset();
+                showToast('留言添加成功！');
+
+            } catch (error) {
+                console.error('提交留言失败:', error);
+                showToast('留言失败，请稍后重试。', false);
+            }
+        }
+    });
+
+    // 显示留言的函数 (现在接收一个messages数组作为参数)
+    function displayMessages(messages) {
+        messagesContainer.innerHTML = ''; // 清空容器
+        
+        if (!messages || messages.length === 0) {
+            messagesContainer.appendChild(emptyMessage);
+            emptyMessage.style.display = 'block';
+            return;
+        }
+        
+        emptyMessage.style.display = 'none';
+        
+        // 获取当前用户信息
+        const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+        const canDelete = currentUser.role === 'superadmin' || currentUser.role === 'admin';
+        
+        messages.forEach(message => {
+            const messageEl = document.createElement('div');
+            messageEl.className = 'bg-white rounded-lg message-shadow p-5';
+            
+            // 如果是管理员，显示删除按钮
+            const deleteButton = canDelete ? `
+                <button onclick="deleteMessage(${message.id})" class="text-red-500 hover:text-red-700 text-sm ml-2">
+                    <i class="fa fa-trash-o"></i> 删除
+                </button>
+            ` : '';
+            
+            messageEl.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="font-semibold text-gray-800 flex items-center">
+                        <i class="fa fa-user-circle-o mr-2 text-primary"></i>${message.name}
+                    </h3>
+                    <div class="flex items-center">
+                        <span class="text-xs text-gray-500">${message.date}</span>
+                        ${deleteButton}
+                    </div>
+                </div>
+                <p class="text-gray-700">${message.content}</p>
+            `;
+            messagesContainer.appendChild(messageEl);
+        });
+    }
+
+    // 成功/失败提示的辅助函数 (不变)
+    function showToast(message, isSuccess = true) {
+        const toastEl = document.createElement('div');
+        toastEl.className = `fixed top-4 right-4 text-white px-4 py-2 rounded-md shadow-lg transform transition-all duration-500 ease-in-out ${isSuccess ? 'bg-green-500' : 'bg-red-500'}`;
+        toastEl.textContent = message;
+        document.body.appendChild(toastEl);
+        setTimeout(() => {
+            toastEl.classList.add('opacity-0', 'translate-y-[-20px]');
+            setTimeout(() => toastEl.remove(), 500);
+        }, 2000);
+    }
+
+    // 删除留言函数
+    async function deleteMessage(messageId) {
+        if (!confirm('确定要删除这条留言吗？')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/messages/${messageId}`, {
+                method: 'DELETE'
+            });
+            
+            if (!response.ok) {
+                throw new Error('删除失败');
+            }
+            
+            showToast('留言已删除！');
+            fetchAndDisplayMessages();
+        } catch (error) {
+            console.error('删除留言失败:', error);
+            showToast('删除失败，请稍后重试。', false);
+        }
+    }
+    
+    // 页面加载时，自动从后端获取数据
+    fetchAndDisplayMessages();
+</script>
+</body>
+</html>

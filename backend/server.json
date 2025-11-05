@@ -1,0 +1,71 @@
+// 引入我们安装的工具包
+const express = require('express');
+const cors = require('cors');
+
+// 创建一个Express应用实例，可以理解为创建了我们的服务器
+const app = express();
+
+// 定义服务器要监听的端口号
+const PORT = 3000;
+
+// --- 中间件配置 ---
+// 使用cors中间件，允许所有来源的跨域请求
+app.use(cors());
+// 使用express.json()中间件，让服务器能解析请求体中的JSON格式数据
+app.use(express.json());
+
+// --- 简单的内存数据库（用于临时测试） ---
+let messages = [
+    { id: 1, name: "Manus", content: "欢迎来到留言板！", date: new Date().toLocaleString() },
+    { id: 2, name: "项目经理", content: "这是一个测试留言。", date: new Date().toLocaleString() }
+];
+let nextMessageId = 3;
+
+
+// --- API 接口定义 ---
+
+// 【测试接口】: 访问 http://localhost:3000/ 会看到这条消息
+app.get('/', (req, res ) => {
+    res.send('欢迎来到 MOTOTEC 后端服务器！');
+});
+
+// 【留言板接口 - 获取所有留言】
+app.get('/api/messages', (req, res) => {
+    console.log('收到获取留言的请求');
+    res.json(messages); // 以JSON格式返回所有留言
+});
+
+// 【留言板接口 - 添加新留言】
+app.post('/api/messages', (req, res) => {
+    console.log('收到添加新留言的请求，内容:', req.body);
+    
+    // 从请求体中获取新留言的数据
+    const { name, content } = req.body;
+
+    // 简单的验证
+    if (!name || !content) {
+        // 如果缺少信息，返回一个400错误
+        return res.status(400).json({ error: '留言人和内容不能为空' });
+    }
+
+    // 创建新留言对象
+    const newMessage = {
+        id: nextMessageId++,
+        name: name,
+        content: content,
+        date: new Date().toLocaleString()
+    };
+
+    // 将新留言添加到数组的最前面
+    messages.unshift(newMessage);
+
+    // 返回成功状态和新创建的留言
+    res.status(201).json(newMessage);
+});
+
+
+// --- 启动服务器 ---
+app.listen(PORT, () => {
+    console.log(`后端服务器已成功启动，正在监听端口 http://localhost:${PORT}` );
+    console.log('现在你可以去修改前端的 message_board.html 文件了！');
+});

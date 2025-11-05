@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>项目资料上传下载管理</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft Yahei", sans-serif; margin: 0; padding: 20px; background-color: #f5f7fa; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        h1 { text-align: center; color: #333; margin-bottom: 10px; }
+        h2 { text-align: center; color: #555; font-weight: normal; margin-top: 0; margin-bottom: 30px; }
+        table { width: 100%; border-collapse: collapse; background-color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #ddd; padding: 12px 15px; text-align: center; vertical-align: middle; }
+        th { background-color: #f0f2f5; font-weight: 600; }
+        td:nth-child(1) { text-align: left; width: 25%; font-weight: 500; }
+        td:nth-child(2) { width: 15%; }
+        .form-control, .status-select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .btn-group { text-align: center; margin-top: 30px; }
+        .btn { display: inline-block; padding: 10px 20px; margin: 0 10px; background-color: #007bff; color: #fff; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; }
+        .btn:hover { background-color: #0056b3; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .btn-download { background-color: #28a745; padding: 5px 10px; font-size: 12px; }
+        .btn-download:hover { background-color: #218838; }
+        .btn-download:disabled { background-color: #ccc; cursor: not-allowed; }
+        .operation-cell { display: flex; flex-direction: column; gap: 10px; }
+        .file-display { font-size: 14px; color: #333; text-align: left; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>项目交接清单</h1>
+        <h2 id="projectNameHeader">资料上传/下载</h2>
+        <form id="uploadForm">
+            <table>
+                <thead><tr><th>项目</th><th>状态</th><th>操作（上传/填写/下载）</th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <div class="btn-group">
+                <a href="project_list.html" class="btn btn-secondary">返回项目列表</a>
+                <button type="submit" class="btn">保存更改</button>
+            </div>
+        </form>
+    </div>
+    <script>
+        const API_BASE_URL = 'http://localhost:3000';
+        
+        const formStructure = [
+            { id: 'projectName', label: '项目名称', type: 'text', placeholder: '请输入项目名称' }, 
+            { id: 'sample', label: '样品', type: 'file', accept: '*' }, 
+            { id: 'designBom', label: '设计 BOM', type: 'file', accept: '.xls,.xlsx,.doc,.docx,.pdf' }, 
+            { id: 'drawing', label: '图纸', type: 'file', accept: '.dwg,.pdf,.jpg,.png' }, 
+            { id: 'patentStatus', label: '专利状态', type: 'text', placeholder: '可填写或上传文件', allowUpload: true }, 
+            { id: 'specSheet', label: '规格书', type: 'file', accept: '.doc,.docx,.pdf' }, 
+            { id: 'sampleApproval', label: '样品承认书（供应商提供）', type: 'file', accept: '.doc,.docx,.pdf' }, 
+            { id: 'testReport', label: '测试报告清单、测试报告附件', type: 'file', accept: '.doc,.docx,.pdf,.xls,.xlsx' }, 
+            { id: 'costing', label: '成本核算', type: 'text', placeholder: '可填写或上传文件', allowUpload: true }, 
+            { id: 'safetyReq', label: '安规要求', type: 'text', placeholder: '可填写或上传文件', allowUpload: true }, 
+            { id: 'complianceReq', label: '合规要求', type: 'text', placeholder: '可填写或上传文件', allowUpload: true }, 
+            { id: 'certificationReq', label: '认证要求', type: 'text', placeholder: '可填写或上传文件', allowUpload: true }, 
+            { id: 'thirdPartyDocs', label: '第三方：安规/合规/认证证书', type: 'file', accept: '.pdf,.jpg,.png' }
+        ];
+        
+        let currentProject = null;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            const projectId = new URLSearchParams(window.location.search).get('projectId');
+            if (!projectId) { 
+                alert('错误：未指定项目ID！'); 
+                window.location.href = 'project_list.html'; 
+                return; 
+            }
+            
+            // 从后端获取项目数据
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/projects/${projectId}`);
+                if (!response.ok) throw new Error('获取项目失败');
+                
+                currentProject = await response.json();
+                document.getElementById('projectNameHeader').textContent = `项目: ${currentProject.name}`;
+                
+                const tableBody = document.querySelector('#uploadForm tbody');
+                const projectData = currentProject.data || {};
+                
+                formStructure.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const itemData = projectData[item.id] || {};
+                    const statusSelect = `<select id="status-${item.id}" name="status-${item.id}" class="status-select"><option value="pending" ${itemData.status === 'pending' || !itemData.status ? 'selected' : ''}>待定</option><option value="uploaded" ${itemData.status === 'uploaded' ? 'selected' : ''}>已上传</option></select>`;
+                    let operationHtml = '';
+                    if (item.type === 'text') operationHtml += `<input type="text" id="${item.id}" name="${item.id}" class="form-control" placeholder="${item.placeholder}" value="${itemData.textValue || ''}">`;
+                    if (item.type === 'file' || item.allowUpload) {
+                        let fileInfo = itemData.file && itemData.file.name ? `<div class="file-display">已上传: ${itemData.file.name}</div>` : '';
+                        operationHtml += `${fileInfo}<input type="file" id="file-${item.id}" name="file-${item.id}" class="form-control" accept="*/*">`;
+                    }
+                    const downloadButton = `<button type="button" class="btn btn-download" data-item-id="${item.id}" ${!(itemData.textValue || (itemData.file && itemData.file.name)) ? 'disabled' : ''}>下载</button>`;
+                    tr.innerHTML = `<td><label for="${item.id}">${item.label}</label></td><td>${statusSelect}</td><td><div class="operation-cell">${operationHtml}${downloadButton}</div></td>`;
+                    tableBody.appendChild(tr);
+                });
+                
+            } catch (error) {
+                console.error('加载项目失败:', error);
+                alert('加载项目失败，请返回项目列表重试');
+                window.location.href = 'project_list.html';
+            }
+            
+            // 保存表单
+            document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const updatedData = currentProject.data || {};
+                let filePromises = [];
+                
+                formStructure.forEach(item => {
+                    if (!updatedData[item.id]) updatedData[item.id] = {};
+                    updatedData[item.id].status = formData.get(`status-${item.id}`);
+                    if (item.type === 'text') {
+                        const textValue = formData.get(item.id);
+                        updatedData[item.id].textValue = textValue;
+                        // 如果填写了文本内容，自动设置为已上传
+                        if (textValue && textValue.trim() !== '') {
+                            updatedData[item.id].status = 'uploaded';
+                        }
+                    }
+                    const fileInput = document.getElementById(`file-${item.id}`);
+                    if (fileInput && fileInput.files[0]) {
+                        const file = fileInput.files[0];
+                        filePromises.push(new Promise(resolve => {
+                            const reader = new FileReader();
+                            reader.onload = event => { 
+                                updatedData[item.id].file = { 
+                                    name: file.name, 
+                                    type: file.type, 
+                                    content: event.target.result 
+                                };
+                                // 上传文件后自动设置为已上传
+                                updatedData[item.id].status = 'uploaded';
+                                resolve(); 
+                            };
+                            reader.readAsDataURL(file);
+                        }));
+                    }
+                });
+                
+                Promise.all(filePromises).then(async () => {
+                    currentProject.data = updatedData;
+                    currentProject.name = updatedData.projectName.textValue || currentProject.name;
+                    
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/api/projects/${currentProject.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(currentProject)
+                        });
+                        
+                        if (!response.ok) throw new Error('保存失败');
+                        
+                        alert('项目资料已保存！');
+                        location.reload();
+                    } catch (error) {
+                        console.error('保存项目失败:', error);
+                        alert('保存失败，请稍后重试');
+                    }
+                });
+            });
+            
+            // 下载功能
+            document.querySelector('#uploadForm tbody').addEventListener('click', e => {
+                if (e.target && e.target.classList.contains('btn-download')) {
+                    const itemId = e.target.getAttribute('data-item-id');
+                    const itemData = (currentProject.data || {})[itemId];
+                    if (!itemData) return;
+                    if (itemData.file && itemData.file.content) downloadBlob(base64ToBlob(itemData.file.content, itemData.file.type), itemData.file.name);
+                    else if (itemData.textValue) downloadBlob(new Blob([itemData.textValue], { type: 'text/plain;charset=utf-8' }), `${itemId}.txt`);
+                }
+            });
+        });
+        
+        function base64ToBlob(base64, contentType = '', sliceSize = 512) { 
+            const byteChars = atob(base64.split(',')[1]); 
+            const byteArrays = []; 
+            for (let offset = 0; offset < byteChars.length; offset += sliceSize) { 
+                const slice = byteChars.slice(offset, offset + sliceSize); 
+                const byteNumbers = new Array(slice.length); 
+                for (let i = 0; i < slice.length; i++) byteNumbers[i] = slice.charCodeAt(i); 
+                byteArrays.push(new Uint8Array(byteNumbers)); 
+            } 
+            return new Blob(byteArrays, { type: contentType }); 
+        }
+        
+        function downloadBlob(blob, filename) { 
+            const url = URL.createObjectURL(blob); 
+            const a = document.createElement('a'); 
+            a.href = url; 
+            a.download = filename; 
+            document.body.appendChild(a); 
+            a.click(); 
+            document.body.removeChild(a); 
+            URL.revokeObjectURL(url); 
+        }
+    </script>
+</body>
+</html>
+

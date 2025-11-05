@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>项目交接清单管理</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft Yahei", sans-serif; margin: 0; padding: 20px; background-color: #f5f7fa; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .btn { display: inline-block; padding: 10px 20px; background-color: #007bff; color: #fff; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px; }
+        .btn:hover { background-color: #0056b3; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .project-list { margin-top: 20px; background-color: #fff; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); overflow: hidden; }
+        .project-item { padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .project-item:last-child { border-bottom: none; }
+        .project-info h3 { margin: 0 0 5px 0; color: #333; }
+        .project-info .date { color: #666; font-size: 12px; }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal { background-color: #fff; padding: 20px; border-radius: 4px; width: 100%; max-width: 500px; }
+        .modal h2 { margin-top: 0; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #666; }
+        .form-control { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .btn-cancel { background-color: #6c757d; }
+        .btn-cancel:hover { background-color: #5a6268; }
+        .empty-state { text-align: center; padding: 50px 20px; color: #666; }
+        .btn-delete { background-color: #dc3545; margin-left: 10px; }
+        .btn-delete:hover { background-color: #c82333; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>项目交接清单管理</h1>
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button class="btn" id="createProjectBtn">创建新项目</button>
+            <a href="index.html" class="btn btn-secondary" style="margin-left: 10px;">返回首页</a>
+        </div>
+        <div class="project-list" id="projectList">
+            <div class="empty-state" id="emptyState">暂无项目，请点击"创建新项目"按钮添加</div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="createModal">
+        <div class="modal">
+            <h2>创建新项目</h2>
+            <form id="createProjectForm">
+                <div class="form-group"><label for="projectName">项目名称*</label><input type="text" id="projectName" class="form-control" required></div>
+                <div class="form-group"><label for="projectDesc">项目描述（可选）</label><textarea id="projectDesc" class="form-control" rows="3"></textarea></div>
+                <div class="modal-footer"><button type="button" class="btn btn-cancel" id="cancelBtn">取消</button><button type="submit" class="btn">创建</button></div>
+            </form>
+        </div>
+    </div>
+    <script>
+        const API_BASE_URL = 'http://localhost:3000';
+        
+        // 从后端获取项目列表
+        async function getProjects() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/projects`);
+                if (!response.ok) throw new Error('获取项目列表失败');
+                return await response.json();
+            } catch (error) {
+                console.error('获取项目失败:', error);
+                return [];
+            }
+        }
+        
+        // 渲染项目列表
+        async function renderProjectList() {
+            const projects = await getProjects();
+            const listEl = document.getElementById('projectList');
+            const emptyEl = document.getElementById('emptyState');
+            
+            if (projects.length === 0) { 
+                listEl.innerHTML = '';
+                listEl.appendChild(emptyEl); 
+                emptyEl.style.display = 'block'; 
+            } else { 
+                listEl.innerHTML = '';
+                if (emptyEl) emptyEl.style.display = 'none'; 
+            }
+            
+            projects.forEach(p => {
+                const item = document.createElement('div');
+                item.className = 'project-item';
+                item.innerHTML = `
+                    <div class="project-info">
+                        <h3>${p.name}</h3>
+                        <div class="date">创建时间: ${new Date(p.createTime).toLocaleString()}</div>
+                        ${p.description ? `<div style="color: #666; font-size: 14px; margin-top: 5px;">描述: ${p.description}</div>` : ''}
+                    </div>
+                    <div>
+                        <a href="upload.html?projectId=${p.id}" class="btn">资料上传/下载</a>
+                        <button class="btn btn-delete" onclick="deleteProject('${p.id}', '${p.name.replace(/'/g, "\\'")}')">删除</button>
+                    </div>`;
+                listEl.appendChild(item);
+            });
+        }
+        
+        document.getElementById('createProjectBtn').addEventListener('click', () => { 
+            document.getElementById('createModal').style.display = 'flex'; 
+        });
+        
+        function closeModal() { 
+            document.getElementById('createModal').style.display = 'none'; 
+            document.getElementById('createProjectForm').reset(); 
+        }
+        
+        document.getElementById('cancelBtn').addEventListener('click', closeModal);
+        document.getElementById('createModal').addEventListener('click', (e) => { 
+            if (e.target.id === 'createModal') closeModal(); 
+        });
+        
+        // 创建新项目
+        document.getElementById('createProjectForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const newProject = { 
+                name: document.getElementById('projectName').value, 
+                description: document.getElementById('projectDesc').value
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/projects`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newProject)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '创建项目失败');
+                }
+                
+                const result = await response.json();
+                console.log('项目创建成功:', result);
+                
+                closeModal();
+                await renderProjectList();
+                alert('创建项目成功！');
+            } catch (error) {
+                console.error('创建项目失败:', error);
+                alert('创建项目失败: ' + error.message);
+            }
+        });
+        
+        // 删除项目函数
+        async function deleteProject(projectId, projectName) {
+            if (!confirm(`确定要删除项目「${projectName}」吗？此操作不可恢复！`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/projects/${projectId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '删除项目失败');
+                }
+                
+                alert('项目已成功删除！');
+                await renderProjectList();
+            } catch (error) {
+                console.error('删除项目失败:', error);
+                alert('删除项目失败: ' + error.message);
+            }
+        }
+        
+        window.addEventListener('load', renderProjectList);
+    </script>
+</body>
+</html>
+
